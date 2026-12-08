@@ -86,9 +86,9 @@
                 var fileName = files[0].name;
                 if (fileName.length >= 21)
                     fileName = fileName.substring(0, 10) + "......" + fileName.substring(fileName.length - 6, fileName.length);
-                selectedImageNameEl.innerHTML = fileName;
+                selectedImageNameEl.textContent = fileName;
             } else {
-                selectedImageNameEl.innerHTML = '';
+                selectedImageNameEl.textContent = '';
             }
 
             loaderBarSource = URL.createObjectURL(new Blob([files[0]], {

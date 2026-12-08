@@ -23,6 +23,28 @@
 /*jshint browser:true, jquery:true, unused:false, expr: true */
 ;( function( $ ) {
 	'use strict';
+	function asJQueryElements( value ) {
+		if ( typeof value === 'string' ) {
+			return $( document.querySelectorAll( value ) );
+		}
+		if ( value && value.jquery ) {
+			return value;
+		}
+		if ( value && value.nodeType ) {
+			return $( value );
+		}
+		if ( value && typeof value.length === 'number' ) {
+			var nodes = [];
+			for ( var nodeIndex = 0; nodeIndex < value.length; nodeIndex++ ) {
+				if ( value[ nodeIndex ] && value[ nodeIndex ].nodeType ) {
+					nodes.push( value[ nodeIndex ] );
+				}
+			}
+			return $( nodes );
+		}
+		return $();
+	}
+
 	var ts = $.tablesorter = {
 
 		version : '2.31.1',
@@ -36,8 +58,8 @@
 			widthFixed       : false,      // adds colgroup to fix widths of columns
 			showProcessing   : false,      // show an indeterminate timer icon in the header when the table is sorted or filtered.
 
-			headerTemplate   : '{content}',// header layout template (HTML ok); {content} = innerHTML, {icon} = <i/> // class from cssIcon
-			onRenderTemplate : null,       // function( index, template ) { return template; }, // template is a string
+			headerTemplate   : '{content}',// text template; {content} and {icon} are supported placeholders
+			onRenderTemplate : null,       // function( index, template ) { return template; }; returned text is not parsed as HTML
 			onRenderHeader   : null,       // function( index ) {}, // nothing to return
 
 			// *** functionality
@@ -557,7 +579,7 @@
 			c.columns = ts.computeColumnIndex( c.$table.children( 'thead, tfoot' ).children( 'tr' ) );
 			// add icon if cssIcon option exists
 			icon = c.cssIcon ?
-				'<i class="' + ( c.cssIcon === ts.css.icon ? ts.css.icon : c.cssIcon + ' ' + ts.css.icon ) + '"></i>' :
+				( c.cssIcon === ts.css.icon ? ts.css.icon : c.cssIcon + ' ' + ts.css.icon ) :
 				'';
 			// redefine c.$headers here in case of an updateAll that replaces or adds an entire header cell - see #683
 			c.$headers = $( $.map( c.$table.find( c.selectorHeaders ), function( elem, index ) {
@@ -577,9 +599,10 @@
 				// if headerTemplate is empty, don't reformat the header cell
 				if ( c.headerTemplate !== '' && !$elem.find( '.' + ts.css.headerIn ).length ) {
 					// set up header template
+					var iconToken = '__tablesorter_icon_' + index + '__';
 					template = c.headerTemplate
-						.replace( ts.regex.templateContent, $elem.html() )
-						.replace( ts.regex.templateIcon, $elem.find( '.' + ts.css.icon ).length ? '' : icon );
+						.replace( ts.regex.templateContent, $elem.text() )
+						.replace( ts.regex.templateIcon, icon ? iconToken : '' );
 					if ( c.onRenderTemplate ) {
 						header = c.onRenderTemplate.apply( $elem, [ index, template ] );
 						// only change t if something is returned
@@ -587,7 +610,20 @@
 							template = header;
 						}
 					}
-					$elem.html( '<div class="' + ts.css.headerIn + '">' + template + '</div>' ); // faster than wrapInner
+					var headerInner = document.createElement( 'div' );
+					headerInner.className = ts.css.headerIn;
+					var templateParts = template.split( iconToken );
+					for ( var partIndex = 0; partIndex < templateParts.length; partIndex++ ) {
+						if ( templateParts[ partIndex ] ) {
+							headerInner.appendChild( document.createTextNode( templateParts[ partIndex ] ) );
+						}
+						if ( partIndex < templateParts.length - 1 ) {
+							var iconElement = document.createElement( 'i' );
+							iconElement.className = icon;
+							headerInner.appendChild( iconElement );
+						}
+					}
+					$elem.empty().append( headerInner );
 				}
 				if ( c.onRenderHeader ) {
 					c.onRenderHeader.apply( $elem, [ index, c, c.$table ] );
@@ -1109,11 +1145,11 @@
 				$extras = c.$table
 					.find( 'tfoot tr' )
 					.children( 'td, th' )
-					.add( $( c.namespace + '_extra_headers' ) )
+					.add( asJQueryElements( c.namespace + '_extra_headers' ) )
 					.removeClass( css.join( ' ' ) ),
 				// remove all header information
 				$sorted = c.$headers
-					.add( $( 'thead ' + c.namespace + '_extra_headers' ) )
+					.add( asJQueryElements( 'thead ' + c.namespace + '_extra_headers' ) )
 					.removeClass( css.join( ' ' ) )
 					.addClass( none )
 					.attr( 'aria-sort', 'none' )
@@ -1974,7 +2010,7 @@
 		},
 
 		hasWidget : function( $table, name ) {
-			$table = $( $table );
+			$table = asJQueryElements( $table );
 			return $table.length && $table[ 0 ].config && $table[ 0 ].config.widgetInit[ name ] || false;
 		},
 
@@ -2075,7 +2111,7 @@
 		},
 
 		applyWidget : function( table, init, callback ) {
-			table = $( table )[ 0 ]; // in case this is called externally
+			table = asJQueryElements( table )[ 0 ]; // in case this is called externally
 			var indx, len, names, widget, time,
 				c = table.config,
 				debug = ts.debug(c, 'core'),
@@ -2394,7 +2430,7 @@
 		getData : function( header, configHeader, key ) {
 			var meta, cl4ss,
 				val = '',
-				$header = $( header );
+				$header = asJQueryElements( header );
 			if ( !$header.length ) { return ''; }
 			meta = $.metadata ? $header.metadata() : false;
 			cl4ss = ' ' + ( $header.attr( 'class' ) || '' );
@@ -2418,7 +2454,7 @@
 			if ( typeof obj !== 'object' || obj === null ) {
 				return obj;
 			}
-			table = $( table )[ 0 ];
+			table = asJQueryElements( table )[ 0 ];
 			var $header, key,
 				c = table.config,
 				$cells = ( $headers || c.$headers ),
@@ -2446,7 +2482,7 @@
 		// *** Process table ***
 		// add processing indicator
 		isProcessing : function( $table, toggle, $headers ) {
-			$table = $( $table );
+			$table = asJQueryElements( $table );
 			var c = $table[ 0 ].config,
 				// default to all headers
 				$header = $headers || $table.find( '.' + ts.css.header );
@@ -2470,7 +2506,7 @@
 		// detach tbody but save the position
 		// don't use tbody because there are portions that look for a tbody index (updateCell)
 		processTbody : function( table, $tb, getIt ) {
-			table = $( table )[ 0 ];
+			table = asJQueryElements( table )[ 0 ];
 			if ( getIt ) {
 				table.isProcessing = true;
 				$tb.before( '<colgroup class="tablesorter-savemyplace"/>' );
@@ -2884,7 +2920,7 @@
 		format : function( table, c, wo ) {
 			var $visibleRows, $row, count, isEven, tbodyIndex, rowIndex, len,
 				child = new RegExp( c.cssChildRow, 'i' ),
-				$tbodies = c.$tbodies.add( $( c.namespace + '_extra_table' ).children( 'tbody:not(.' + c.cssInfoBlock + ')' ) );
+				$tbodies = c.$tbodies.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ).children( 'tbody:not(.' + c.cssInfoBlock + ')' ) );
 			for ( tbodyIndex = 0; tbodyIndex < $tbodies.length; tbodyIndex++ ) {
 				// loop through the visible rows
 				count = 0;
@@ -2957,7 +2993,7 @@
 	*/
 	ts.storage = function(table, key, value, options) {
 		table = $(table)[0];
-		var cookieIndex, cookies, date,
+		var cookieIndex, cookies, cookieValue, date,
 			hasStorage = false,
 			values = {},
 			c = table.config,
@@ -3007,7 +3043,11 @@
 				cookies = document.cookie.split(/[;\s|=]/);
 				// add one to get from the key to the value
 				cookieIndex = $.inArray(key, cookies) + 1;
-				values = (cookieIndex !== 0) ? $.parseJSON(cookies[cookieIndex] || 'null') || {} : {};
+				cookieValue = cookieIndex !== 0 ? cookies[cookieIndex] || 'null' : 'null';
+				if (cookieValue.charAt(0) === '%') {
+					cookieValue = decodeURIComponent(cookieValue);
+				}
+				values = cookieIndex !== 0 ? $.parseJSON(cookieValue) || {} : {};
 			}
 		}
 		// allow value to be an empty string too
@@ -3023,7 +3063,7 @@
 			} else {
 				date = new Date();
 				date.setTime(date.getTime() + (31536e+6)); // 365 days
-				document.cookie = key + '=' + (JSON.stringify(values)).replace(/\"/g, '\"') + '; expires=' + date.toGMTString() + '; path=/';
+				document.cookie = key + '=' + encodeURIComponent(JSON.stringify(values)) + '; expires=' + date.toGMTString() + '; path=/';
 			}
 		} else {
 			return values && values[url] ? values[url][id] : '';
@@ -3092,8 +3132,8 @@
 		format: function(table, c, wo) {
 			var i, tmp, hdr, icon, time, $header, $icon, $tfoot, $h, oldtheme, oldremove, oldIconRmv, hasOldTheme,
 				themesAll = ts.themes,
-				$table = c.$table.add( $( c.namespace + '_extra_table' ) ),
-				$headers = c.$headers.add( $( c.namespace + '_extra_headers' ) ),
+				$table = c.$table.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ) ),
+				$headers = c.$headers.add( $( document.querySelectorAll( c.namespace + '_extra_headers' ) ) ),
 				theme = c.theme || 'jui',
 				themes = themesAll[theme] || {},
 				remove = $.trim( [ themes.sortNone, themes.sortDesc, themes.sortAsc, themes.active ].join( ' ' ) ),
@@ -3176,7 +3216,7 @@
 			}
 			for (i = 0; i < c.columns; i++) {
 				$header = c.$headers
-					.add($(c.namespace + '_extra_headers'))
+					.add($(document.querySelectorAll(c.namespace + '_extra_headers')))
 					.not('.sorter-false')
 					.filter('[data-column="' + i + '"]');
 				$icon = (ts.css.icon) ? $header.find('.' + ts.css.icon) : $();
@@ -5720,7 +5760,7 @@
 		setWidths : function( c, wo, storedSizes ) {
 			var column, $temp,
 				vars = wo.resizable_vars,
-				$extra = $( c.namespace + '_extra_headers' ),
+				$extra = $( document.querySelectorAll( c.namespace + '_extra_headers' ) ),
 				$col = c.$table.children( 'colgroup' ).children( 'col' );
 			storedSizes = storedSizes || vars.storedSizes || [];
 			// process only if table ID or url match
@@ -5734,7 +5774,7 @@
 						ts.resizable.setWidth( $temp, storedSizes[ column ], vars.overflow );
 					}
 				}
-				$temp = $( c.namespace + '_extra_table' );
+				$temp = $( document.querySelectorAll( c.namespace + '_extra_table' ) );
 				if ( $temp.length && !ts.hasWidget( c.table, 'scroller' ) ) {
 					ts.resizable.setWidth( $temp, c.$table.outerWidth(), vars.overflow );
 				}
@@ -5815,7 +5855,7 @@
 				// save header cell and mouse position
 				var column,
 					vars = wo.resizable_vars,
-					$extras = $( c.namespace + '_extra_headers' ),
+					$extras = $( document.querySelectorAll( c.namespace + '_extra_headers' ) ),
 					$header = $( event.target ).data( 'header' );
 
 				column = parseInt( $header.attr( 'data-column' ), 10 );
@@ -5871,7 +5911,7 @@
 					ts.resizableReset( c.table );
 				})
 				.find( 'thead:first' )
-				.add( $( c.namespace + '_extra_table' ).find( 'thead:first' ) )
+				.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ).find( 'thead:first' ) )
 				.bind( 'contextmenu' + namespace, function() {
 					// $.isEmptyObject() needs jQuery 1.4+; allow right click if already reset
 					var allowClick = wo.resizable_vars.storedSizes.length === 0;
@@ -5900,7 +5940,7 @@
 					for ( column = 0; column < c.columns; column++ ) {
 						total += vars.storedSizes[ column ];
 					}
-					ts.resizable.setWidth( c.$table.add( $( c.namespace + '_extra_table' ) ), total );
+					 ts.resizable.setWidth( c.$table.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ) ), total );
 				}
 				if ( !$next.length ) {
 					// if expanding right-most column, scroll the wrapper
@@ -5958,7 +5998,7 @@
 		remove: function( table, c, wo, refreshing ) {
 			if (wo.$resizable_container) {
 				var namespace = c.namespace + 'tsresize';
-				c.$table.add( $( c.namespace + '_extra_table' ) )
+				c.$table.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ) )
 					.removeClass('hasResizable')
 					.children( 'thead' )
 					.unbind( 'contextmenu' + namespace );

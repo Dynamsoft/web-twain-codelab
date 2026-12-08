@@ -42,7 +42,7 @@
 	*/
 	ts.storage = function(table, key, value, options) {
 		table = $(table)[0];
-		var cookieIndex, cookies, date,
+		var cookieIndex, cookies, cookieValue, date,
 			hasStorage = false,
 			values = {},
 			c = table.config,
@@ -92,7 +92,11 @@
 				cookies = document.cookie.split(/[;\s|=]/);
 				// add one to get from the key to the value
 				cookieIndex = $.inArray(key, cookies) + 1;
-				values = (cookieIndex !== 0) ? $.parseJSON(cookies[cookieIndex] || 'null') || {} : {};
+				cookieValue = cookieIndex !== 0 ? cookies[cookieIndex] || 'null' : 'null';
+				if (cookieValue.charAt(0) === '%') {
+					cookieValue = decodeURIComponent(cookieValue);
+				}
+				values = cookieIndex !== 0 ? $.parseJSON(cookieValue) || {} : {};
 			}
 		}
 		// allow value to be an empty string too
@@ -108,7 +112,7 @@
 			} else {
 				date = new Date();
 				date.setTime(date.getTime() + (31536e+6)); // 365 days
-				document.cookie = key + '=' + (JSON.stringify(values)).replace(/\"/g, '\"') + '; expires=' + date.toGMTString() + '; path=/';
+				document.cookie = key + '=' + encodeURIComponent(JSON.stringify(values)) + '; expires=' + date.toGMTString() + '; path=/';
 			}
 		} else {
 			return values && values[url] ? values[url][id] : '';
@@ -177,8 +181,8 @@
 		format: function(table, c, wo) {
 			var i, tmp, hdr, icon, time, $header, $icon, $tfoot, $h, oldtheme, oldremove, oldIconRmv, hasOldTheme,
 				themesAll = ts.themes,
-				$table = c.$table.add( $( c.namespace + '_extra_table' ) ),
-				$headers = c.$headers.add( $( c.namespace + '_extra_headers' ) ),
+				$table = c.$table.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ) ),
+				$headers = c.$headers.add( $( document.querySelectorAll( c.namespace + '_extra_headers' ) ) ),
 				theme = c.theme || 'jui',
 				themes = themesAll[theme] || {},
 				remove = $.trim( [ themes.sortNone, themes.sortDesc, themes.sortAsc, themes.active ].join( ' ' ) ),
@@ -261,7 +265,7 @@
 			}
 			for (i = 0; i < c.columns; i++) {
 				$header = c.$headers
-					.add($(c.namespace + '_extra_headers'))
+					.add($(document.querySelectorAll(c.namespace + '_extra_headers')))
 					.not('.sorter-false')
 					.filter('[data-column="' + i + '"]');
 				$icon = (ts.css.icon) ? $header.find('.' + ts.css.icon) : $();
@@ -2805,7 +2809,7 @@
 		setWidths : function( c, wo, storedSizes ) {
 			var column, $temp,
 				vars = wo.resizable_vars,
-				$extra = $( c.namespace + '_extra_headers' ),
+				$extra = $( document.querySelectorAll( c.namespace + '_extra_headers' ) ),
 				$col = c.$table.children( 'colgroup' ).children( 'col' );
 			storedSizes = storedSizes || vars.storedSizes || [];
 			// process only if table ID or url match
@@ -2819,7 +2823,7 @@
 						ts.resizable.setWidth( $temp, storedSizes[ column ], vars.overflow );
 					}
 				}
-				$temp = $( c.namespace + '_extra_table' );
+				$temp = $( document.querySelectorAll( c.namespace + '_extra_table' ) );
 				if ( $temp.length && !ts.hasWidget( c.table, 'scroller' ) ) {
 					ts.resizable.setWidth( $temp, c.$table.outerWidth(), vars.overflow );
 				}
@@ -2900,7 +2904,7 @@
 				// save header cell and mouse position
 				var column,
 					vars = wo.resizable_vars,
-					$extras = $( c.namespace + '_extra_headers' ),
+					$extras = $( document.querySelectorAll( c.namespace + '_extra_headers' ) ),
 					$header = $( event.target ).data( 'header' );
 
 				column = parseInt( $header.attr( 'data-column' ), 10 );
@@ -2956,7 +2960,7 @@
 					ts.resizableReset( c.table );
 				})
 				.find( 'thead:first' )
-				.add( $( c.namespace + '_extra_table' ).find( 'thead:first' ) )
+				.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ).find( 'thead:first' ) )
 				.bind( 'contextmenu' + namespace, function() {
 					// $.isEmptyObject() needs jQuery 1.4+; allow right click if already reset
 					var allowClick = wo.resizable_vars.storedSizes.length === 0;
@@ -2985,7 +2989,7 @@
 					for ( column = 0; column < c.columns; column++ ) {
 						total += vars.storedSizes[ column ];
 					}
-					ts.resizable.setWidth( c.$table.add( $( c.namespace + '_extra_table' ) ), total );
+					 ts.resizable.setWidth( c.$table.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ) ), total );
 				}
 				if ( !$next.length ) {
 					// if expanding right-most column, scroll the wrapper
@@ -3043,7 +3047,7 @@
 		remove: function( table, c, wo, refreshing ) {
 			if (wo.$resizable_container) {
 				var namespace = c.namespace + 'tsresize';
-				c.$table.add( $( c.namespace + '_extra_table' ) )
+				c.$table.add( $( document.querySelectorAll( c.namespace + '_extra_table' ) ) )
 					.removeClass('hasResizable')
 					.children( 'thead' )
 					.unbind( 'contextmenu' + namespace );

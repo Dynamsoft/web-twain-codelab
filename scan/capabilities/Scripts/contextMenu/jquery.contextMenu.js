@@ -1605,6 +1605,28 @@
         return keys;
     }
 
+function asJQueryElements(value) {
+    if (typeof value === 'string') {
+        return $(document.querySelectorAll(value));
+    }
+    if (value && value.jquery) {
+        return value;
+    }
+    if (value && (value.nodeType || value === window)) {
+        return $(value);
+    }
+    if (value && typeof value.length === 'number') {
+        var nodes = [];
+        for (var nodeIndex = 0; nodeIndex < value.length; nodeIndex++) {
+            if (value[nodeIndex] && value[nodeIndex].nodeType) {
+                nodes.push(value[nodeIndex]);
+            }
+        }
+        return $(nodes);
+    }
+    return $();
+}
+
 // handle contextMenu triggers
     $.fn.contextMenu = function (operation) {
         var $t = this, $o = operation;
@@ -1670,9 +1692,9 @@
             o.context = document;
         } else {
             // you never know what they throw at you...
-            $context = $(o.context).first();
+            $context = asJQueryElements(o.context).first();
             o.context = $context.get(0);
-            _hasContext = !$(o.context).is(document);
+            _hasContext = !asJQueryElements(o.context).is(document);
         }
 
         switch (operation) {
@@ -1794,12 +1816,12 @@
                         }
 
                         // Is this menu equest to the context called from
-                        if (!$(context).is(o.selector)) {
+                        if (!asJQueryElements(context).is(o.selector)) {
                             return true;
                         }
 
                         $visibleMenu = $('.context-menu-list').filter(':visible');
-                        if ($visibleMenu.length && $visibleMenu.data().contextMenuRoot.$trigger.is($(o.context).find(o.selector))) {
+                        if ($visibleMenu.length && $visibleMenu.data().contextMenuRoot.$trigger.is(asJQueryElements(o.context).find(o.selector))) {
                             $visibleMenu.trigger('contextmenu:hide', {force: true});
                         }
 
@@ -1813,14 +1835,14 @@
                             menus[o.ns] = null;
                         }
 
-                        $(o.context).off(o.ns);
+                        asJQueryElements(o.context).off(o.ns);
 
                         return true;
                     });
                 } else if (!o.selector) {
                     $document.off('.contextMenu .contextMenuAutoHide');
                     $.each(menus, function (ns, o) {
-                        $(o.context).off(o.ns);
+                        asJQueryElements(o.context).off(o.ns);
                     });
 
                     namespaces = {};

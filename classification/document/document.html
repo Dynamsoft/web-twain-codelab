@@ -590,7 +590,7 @@
             }
             var spanDocument = document.getElementsByClassName('span-document')[index];
             spanDocument.style.display = '';
-            spanDocument.innerHTML = value;
+            spanDocument.textContent = value;
             var inputDocument = document.getElementsByClassName('input-document')[index];
             inputDocument.style.display = 'none';
             inputDocument.value = value;
@@ -621,22 +621,22 @@
                 if (spanDocument.style.display == '')
                     return true;
 
-                var oldDocumentValue = spanDocument.innerHTML;
+                var oldDocumentValue = spanDocument.textContent;
                 var documentValue = inputDocument.value;
                 if (documentValue == "")
                     documentValue = "DocumentName";
 
                 var bFindSelf = false;
                 for (var i = 0; i < extrDocumentsCount; i++) {
-                    var documentValueTemp = document.getElementsByClassName('div-documents-item')[i].children[0].innerHTML;
+                    var documentValueTemp = document.getElementsByClassName('div-documents-item')[i].children[0].textContent;
 
-                    if (((bFindSelf == false && documentValueTemp != spanDocument.innerHTML) || bFindSelf == true) && documentValueTemp == documentValue) {
+                    if (((bFindSelf == false && documentValueTemp != spanDocument.textContent) || bFindSelf == true) && documentValueTemp == documentValue) {
                         //alert("The name already exists, please change it to another name!");
                         ShowErrorMessage("Error: The name already exists, please change it to another name!");
                         return false;
                     }
 
-                    if (documentValueTemp == spanDocument.innerHTML)
+                    if (documentValueTemp == spanDocument.textContent)
                         bFindSelf = true;
 
                 }
@@ -646,7 +646,7 @@
                 var documentShowValue = documentValue;
                 if (documentValue.length >= 15)
                     documentShowValue = documentValue.substring(0, 7) + "......" + documentValue.substring(documentValue.length - 3, documentValue.length);
-                spanDocument.innerHTML = documentShowValue;
+                spanDocument.textContent = documentShowValue;
                 inputDocument.style.display = 'none';
 
                 var divEdit = currentDocument.children[2];

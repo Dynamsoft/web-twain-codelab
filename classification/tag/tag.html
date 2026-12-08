@@ -548,7 +548,7 @@
             }
             var spanTag = document.getElementsByClassName('span-tag')[index];
             spanTag.style.display = '';
-            spanTag.innerHTML = value;
+            spanTag.textContent = value;
             var inputTag = document.getElementsByClassName('input-tag')[index - 1];
             inputTag.style.display = 'none';
             inputTag.value = value;
@@ -579,22 +579,22 @@
                 if (spanTag.style.display == '')
                     return true;
 
-                var oldTagValue = spanTag.innerHTML;
+                var oldTagValue = spanTag.textContent;
                 var tagValue = inputTag.value;
                 if (tagValue == "")
                     tagValue = "TagName";
 
                 var bFindSelf = false;
                 for (var i = 0; i < extrTagsCount; i++) {
-                    var tagValueTemp = document.getElementsByClassName('div-tags-item')[i].children[0].innerHTML;
+                    var tagValueTemp = document.getElementsByClassName('div-tags-item')[i].children[0].textContent;
 
-                    if (((bFindSelf == false && tagValueTemp != spanTag.innerHTML) || bFindSelf == true) && tagValueTemp == tagValue) {
+                    if (((bFindSelf == false && tagValueTemp != spanTag.textContent) || bFindSelf == true) && tagValueTemp == tagValue) {
                         //alert("The name already exists, please change it to another name!");
                         ShowErrorMessage("Error: The name already exists, please change it to another name!");
                         return false;
                     }
 
-                    if (tagValueTemp == spanTag.innerHTML)
+                    if (tagValueTemp == spanTag.textContent)
                         bFindSelf = true;
 
                 }
@@ -604,7 +604,7 @@
                 var tagShowValue = tagValue;
                 if (tagValue.length >= 18)
                     tagShowValue = tagValue.substring(0, 10) + "......" + tagValue.substring(tagValue.length - 3, tagValue.length);
-                spanTag.innerHTML = tagShowValue;
+                spanTag.textContent = tagShowValue;
                 inputTag.style.display = 'none';
 
                 var divEdit = currentTag.children[2];
