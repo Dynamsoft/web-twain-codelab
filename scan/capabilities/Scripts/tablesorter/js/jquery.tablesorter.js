@@ -593,7 +593,10 @@
 				// make sure to get header cell & not column indexed cell
 				configHeaders = ts.getColumnData( c.table, c.headers, index, true );
 				// save original header content
-				c.headerContent[ index ] = $elem.html();
+				c.headerContent[ index ] = [];
+				$elem.contents().each( function() {
+					c.headerContent[ index ].push( this.cloneNode( true ) );
+				});
 				// if headerTemplate is empty, don't reformat the header cell
 				if ( c.headerTemplate !== '' && !$elem.find( '.' + ts.css.headerIn ).length ) {
 					// set up header template
@@ -2602,7 +2605,10 @@
 				// only restore header cells if it is wrapped
 				// because this is also used by the updateAll method
 				if ( $cell.find( '.' + ts.css.headerIn ).length ) {
-					$cell.html( c.headerContent[ index ] );
+					$cell.empty();
+					$.each( c.headerContent[ index ], function( contentIndex, contentNode ) {
+						$cell.append( contentNode.cloneNode( true ) );
+					});
 				}
 			}
 		},

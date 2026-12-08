@@ -783,7 +783,7 @@ function parseCss( element, property ) {
 	return parseInt( $.css( element, property ), 10 ) || 0;
 }
 
-function getDimensions( elem ) {
+	function getDimensions( elem ) {
 	var raw = elem[ 0 ];
 	if ( raw.nodeType === 9 ) {
 		return {
@@ -870,7 +870,28 @@ $.position = {
 	}
 };
 
-$.fn.position = function( options ) {
+	function getPositionElements( value ) {
+		var elements = [], index;
+		if ( typeof value === "string" ) {
+			return document.querySelectorAll( value );
+		}
+		if ( value && value.jquery && typeof value.get === "function" ) {
+			value = value.get();
+		}
+		if ( value && ( value.nodeType || value.preventDefault ) ) {
+			return [ value ];
+		}
+		if ( value && typeof value.length === "number" ) {
+			for ( index = 0; index < value.length; index++ ) {
+				if ( value[ index ] && ( value[ index ].nodeType || value[ index ].preventDefault ) ) {
+					elements.push( value[ index ] );
+				}
+			}
+		}
+		return elements;
+	}
+
+	$.fn.position = function( options ) {
 	if ( !options || !options.of ) {
 		return _position.apply( this, arguments );
 	}
@@ -878,12 +899,16 @@ $.fn.position = function( options ) {
 	// Make a copy, we don't want to modify arguments
 	options = $.extend( {}, options );
 
-	var atOffset, targetWidth, targetHeight, targetOffset, basePosition, dimensions,
-		target = typeof options.of === "string" ? $( document.querySelectorAll( options.of ) ) : $( options.of ),
+	var target = $(),
+		targetElements = getPositionElements( options.of ),
+		atOffset, targetWidth, targetHeight, targetOffset, basePosition, dimensions,
 		within = $.position.getWithinInfo( options.within ),
 		scrollInfo = $.position.getScrollInfo( within ),
 		collision = ( options.collision || "flip" ).split( " " ),
 		offsets = {};
+	$.each( targetElements, function( index, element ) {
+		target.push( element );
+	});
 
 	dimensions = getDimensions( target );
 	if ( target[ 0 ].preventDefault ) {
@@ -8238,7 +8263,7 @@ $.extend( Datepicker.prototype, {
 			altFormat = this._get( inst, "altFormat" ) || this._get( inst, "dateFormat" );
 			date = this._getDate( inst );
 			dateStr = this.formatDate( altFormat, date, this._getFormatConfig( inst ) );
-			$( altField ).val( dateStr );
+			$( document.querySelectorAll( altField ) ).val( dateStr );
 		}
 	},
 
